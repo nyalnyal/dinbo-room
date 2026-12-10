@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio Vein Reading Room × DINBO — 360° 투어</title>
+<meta name="claude:search" content="A 360-degree virtual tour of a reading-room exhibition space. Visitors drag to look around photoreal panoramas, tap floor markers or the floor-plan map to move between seven viewpoints, from the entrance to the window corner. Minimal off-white interface over full-screen panoramas, like a gallery or real-estate virtual tour.">
+<link rel="stylesheet" href="pannellum.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+KR:wght@400;600&display=swap">
+<style>
+/* VOICE quiet gallery wall text · IDEA exhibition floor plan you carry while walking
+   PICTURE the panorama itself, full bleed · COLOUR warm off-white paper, ink, TROIS red accent
+   TYPE Inter + Noto Sans KR · LAYOUT title top-left, plan top-right, stops along the bottom */
+:root{--paper:rgba(250,248,243,.92);--ink:#191714;--mute:#6d675f;--red:#b8321f;--line:rgba(25,23,20,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#1a1816;color:var(--ink);font:15px/1.45 Inter,"Noto Sans KR",system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#pano{position:fixed;inset:0}
+.card{position:fixed;background:var(--paper);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:10px;z-index:5}
+</style>
+</head>
+<body>
+<div id="pano"></div>
+
+<style>
+#title{top:14px;left:14px;padding:12px 16px;max-width:min(360px,calc(100vw - 28px))}
+#title h1{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+#title p{margin:4px 0 0;color:var(--mute);font-size:13px}
+#title .here{color:var(--red);font-weight:600}
+</style>
+<header id="title" class="card">
+  <h1>Studio Vein Reading Room × DINBO</h1>
+  <p>지금 위치 · <span class="here" id="here">입구 밖</span></p>
+  <p>화면을 끌어서 둘러보고, 바닥의 점을 눌러 이동하세요.</p>
+</header>
+
+<style>
+#plan{top:14px;right:14px;padding:10px;width:clamp(170px,24vw,260px)}
+#plan svg{display:block;width:100%;height:auto}
+#plan .lab{font-size:11px;color:var(--mute);margin:0 0 6px 2px}
+.dot{cursor:pointer}
+.dot circle{fill:#fff;stroke:var(--ink);stroke-width:.06}
+.dot.on circle{fill:var(--red);stroke:var(--red)}
+.dot text{font:600 .32px Inter,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.dot.on text{fill:#fff}
+#cone{fill:var(--red);opacity:.28}
+@media(max-width:600px){#plan{top:auto;bottom:76px;right:10px;width:150px}#title p:last-child{display:none}}
+</style>
+<aside id="plan" class="card" aria-label="평면도">
+  <p class="lab">평면도 · 점을 눌러 이동</p>
+  <svg id="map" viewBox="-5.8 -2.75 10.6 5.5" role="img" aria-label="전시장 평면도"></svg>
+</aside>
+
+<style>
+#stops{left:50%;transform:translateX(-50%);bottom:14px;display:flex;gap:6px;padding:6px;overflow-x:auto;max-width:calc(100vw - 28px);scrollbar-width:none}
+#stops button{flex:none;font:inherit;font-size:13px;border:0;border-radius:7px;padding:10px 12px;min-height:40px;background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+#stops button:hover{background:rgba(25,23,20,.06)}
+#stops button.on{background:var(--ink);color:#fff}
+#stops button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.hs{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.88);border:2px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;position:relative}
+.hs::after{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--red)}
+.hs span{position:absolute;bottom:42px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--paper);color:var(--ink);font:600 12px Inter,"Noto Sans KR",sans-serif;padding:5px 8px;border-radius:6px;opacity:0;transition:opacity .2s;pointer-events:none}
+.hs:hover span{opacity:1}
+@media(hover:none){.hs span{opacity:1}}
+.pnlm-load-box{background:var(--paper)!important;color:var(--ink)!important;border-radius:10px}
+.pnlm-load-box p{color:var(--ink)!important}
+#note{bottom:70px;left:14px;padding:6px 10px;font-size:12px;color:var(--mute)}
+@media(max-width:600px){#note{display:none}}
+</style>
+<nav id="stops" class="card" aria-label="둘러보기 지점"></nav>
+<div id="note" class="card">테스트 해상도 버전 · 고해상도 렌더로 교체 예정</div>
+
+<script src="pannellum.js"></script>
+<script>
+{
+// Viewpoints in scene coordinates (metres): x, y. Panoramas face +y at yaw 0, +x is to the right.
+const P=[
+ {id:'p01',yaw:90,n:'입구 밖',x:-3.4,y:1.34},
+ {id:'p02',yaw:100,n:'입구 · 책',x:-1.6,y:0.6},
+ {id:'p03',yaw:60,n:'선반 · DODO',x:-1.2,y:-1.35},
+ {id:'p04',yaw:148,n:'다도 · 아크릴',x:0.3,y:0.9},
+ {id:'p05',yaw:180,n:'시트지 · 아크릴',x:1.2,y:-1.3},
+ {id:'p06',yaw:15,n:'LINO · 조명',x:3.3,y:-2.05},
+ {id:'p07',yaw:151,n:'KANSAL',x:3.1,y:1.45}
+];
+const links={p01:['p02'],p02:['p01','p03','p04'],p03:['p02','p04','p05'],p04:['p02','p03','p05','p07'],p05:['p03','p04','p06'],p06:['p05','p07'],p07:['p04','p06']};
+const by=Object.fromEntries(P.map(p=>[p.id,p]));
+const deg=r=>r*180/Math.PI;
+const look=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y;return deg(Math.atan2(dx,dy))};
+
+function hsTip(div,args){div.classList.add('hs');const s=document.createElement('span');s.textContent=args;div.appendChild(s)}
+
+// Field of view: keep the vertical angle near a normal 35mm lens (about 62°) on every screen shape,
+// so a phone held upright isn't stretched into a fisheye.
+const VFOV=62,rad=d=>d*Math.PI/180;
+const fit=()=>{const a=innerWidth/innerHeight,v=a<1?86:VFOV;return Math.min(95,Math.max(48,deg(2*Math.atan(Math.tan(rad(v/2))*a))))};
+const scenes={};
+for(const p of P){
+  scenes[p.id]={
+    panorama:'p/'+p.id.replace('p','pano_')+'.jpg',
+    hfov:fit(),yaw:p.yaw,pitch:-2,
+    hotSpots:links[p.id].map(t=>{const q=by[t],d=Math.hypot(q.x-p.x,q.y-p.y);
+      return {yaw:look(p,q),pitch:-deg(Math.atan2(1.3,d)),type:'scene',sceneId:t,
+              targetYaw:'sameAzimuth',cssClass:'hs',createTooltipFunc:hsTip,createTooltipArgs:q.n}})
+  };
+}
+const v=pannellum.viewer('pano',{default:{firstScene:'p01',sceneFadeDuration:600,autoLoad:true,showControls:false,mouseZoom:true,minHfov:25,maxHfov:100},scenes});
+
+// stop buttons
+const stops=document.getElementById('stops');
+stops.innerHTML=P.map((p,i)=>`<button type="button" data-id="${p.id}">${i+1} ${p.n}</button>`).join('');
+stops.addEventListener('click',e=>{const b=e.target.closest('button');if(b)v.loadScene(b.dataset.id,undefined,undefined,undefined)});
+
+// floor plan
+const map=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
+const sx=x=>x,sy=y=>-y;
+const room=[[-2.42,-2.43],[4.49,-2.43],[4.49,1.99],[-2.42,1.99]];
+const vest=[[-5.6,0.15],[-2.42,0.15],[-2.42,2.55],[-5.6,2.55]];
+const poly=(pts,fill)=>`<polygon points="${pts.map(([x,y])=>sx(x)+','+sy(y)).join(' ')}" fill="${fill}" stroke="#191714" stroke-width=".05"/>`;
+map.innerHTML=poly(room,'#efe9df')+poly(vest,'#e3ddd2')+
+  `<line x1="2.77" y1="1.7" x2="2.77" y2="-1.3" stroke="#191714" stroke-width=".08"/>`+
+  `<line x1="3.02" y1=".33" x2="4.11" y2=".33" stroke="#191714" stroke-width=".03" stroke-dasharray=".08 .06"/>`+
+  `<line x1="-2.42" y1="-.97" x2="-2.42" y2="-1.71" stroke="#efe9df" stroke-width=".09"/>`+
+  `<path id="cone" d=""/>`+
+  P.map((p,i)=>`<g class="dot" data-id="${p.id}"><circle cx="${sx(p.x)}" cy="${sy(p.y)}" r=".24"/><text x="${sx(p.x)}" y="${sy(p.y)}">${i+1}</text></g>`).join('');
+map.addEventListener('click',e=>{const g=e.target.closest('.dot');if(g)v.loadScene(g.dataset.id)});
+const cone=document.getElementById('cone');
+
+function mark(){
+  const id=v.getScene(),p=by[id];
+  document.getElementById('here').textContent=p.n;
+  for(const b of stops.children)b.classList.toggle('on',b.dataset.id===id);
+  for(const g of map.querySelectorAll('.dot'))g.classList.toggle('on',g.dataset.id===id);
+}
+function aim(){
+  const p=by[v.getScene()];if(!p)return;
+  const yaw=v.getYaw(),h=v.getHfov()/2,R=1.3;
+  const pt=a=>{const r=(yaw+a)*Math.PI/180;return [sx(p.x)+R*Math.sin(r),sy(p.y)-R*Math.cos(r)]};
+  const a=pt(-h),b=pt(h);
+  cone.setAttribute('d',`M${sx(p.x)},${sy(p.y)}L${a[0]},${a[1]}A${R},${R} 0 0 1 ${b[0]},${b[1]}Z`);
+  requestAnimationFrame(aim);
+}
+v.on('scenechange',()=>{mark();v.setHfov(fit(),false)});addEventListener('resize',()=>v.setHfov(fit(),false));v.on('load',mark);mark();requestAnimationFrame(aim);
+}
+</script>
+</body>
+</html>

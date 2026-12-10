@@ -1,0 +1,6 @@
+/index.html
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
+/p/*
+  Cache-Control: public, max-age=86400
